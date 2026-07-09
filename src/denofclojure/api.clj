@@ -18,6 +18,10 @@
   {:status 200
    :body (course/get-course-catalog)})
 
+(defn current-courses-handler [_]
+  {:status 200
+   :body (course/get-current-courses)})
+
 (def app
   (ring/ring-handler
     (ring/router
@@ -40,7 +44,14 @@
                :description "Returns a generated list of course instances matching the CourseCatalog schema."
                :responses {200 {:description "A collection of course instances"
                                 :body course/CourseCatalog}}
-               :handler course-catalog-handler}}]]
+               :handler course-catalog-handler}}]
+       ["/current-courses"
+        {:tags #{"courses"}
+         :get {:summary "Retrieve currently offered courses"
+               :description "Returns sample data for 10 currently offered course instances."
+               :responses {200 {:description "Currently offered course instances"
+                                :body course/CourseCatalog}}
+               :handler current-courses-handler}}]]
 
       {:exception pretty/exception
        :data {:coercion (reitit.coercion.malli/create
@@ -80,7 +91,8 @@
 (defn start-server
   "Start the HTTP server on the given port. Returns the server instance (join? false).
   Serves Swagger UI at / (defaults to OpenAPI), OpenAPI spec at /openapi.json,
-  Swagger 2.0 spec at /swagger.json (for compatibility), and the catalog at /courses."
+  Swagger 2.0 spec at /swagger.json (for compatibility), the catalog at /courses,
+  and currently offered courses at /current-courses."
   [port]
   (jetty/run-jetty #'app {:port port :join? false}))
 

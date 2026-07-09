@@ -20,7 +20,8 @@
       [:start-date inst?]
       [:end-date inst?]
       [:current :boolean]
-      [:students [:vector {:gen/max 3} [:ref ::Student]]]]]
+      [:teacher [:ref ::Teacher]]
+      [:registered-students [:vector {:gen/max 3} [:ref ::Student]]]]]
 
     ::CourseCatalog
     [:vector [:ref ::CourseInstance]]
