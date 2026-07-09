@@ -8,10 +8,6 @@
   []
   (course/get-course-catalog))
 
-(def Course course/Course)
-
-(def CourseCatalog course/CourseCatalog)
-
 (defn -main
   [& args]
   (prn
