@@ -14,10 +14,10 @@
   (mu/merge
    #'Person
    [:map
-    [:registered-courses [:vector #'course/Course]]]))
+    [:registered-courses [:vector #'course/CourseInstance]]]))
 
 (def Teacher
   (mu/merge
    #'Person
    [:map
-    [:teaching [:vector #'course/Course]]]))
+    [:teaching [:vector #'course/CourseInstance]]]))

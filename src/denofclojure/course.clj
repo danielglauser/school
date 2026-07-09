@@ -1,6 +1,7 @@
 (ns denofclojure.course
   (:require [malli.core :as malli]
-            [malli.generator :as malli-gen]))
+            [malli.generator :as malli-gen]
+            [malli.util :as mu]))
 
 (def Course
   [:map
@@ -8,8 +9,16 @@
    [:name :string]
    [:content :string]])
 
+(def CourseInstance
+  (mu/merge
+   #'Course
+   [:map
+    [:start-date inst?]
+    [:end-date inst?]
+    [:current :boolean]]))
+
 (def CourseCatalog
-  [:vector #'Course])
+  [:vector #'CourseInstance])
 
 (defn get-course-catalog
   "Callable entry point to the application."

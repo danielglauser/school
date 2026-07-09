@@ -37,8 +37,8 @@
        ["/courses"
         {:tags #{"courses"}
          :get {:summary "Retrieve the course catalog"
-               :description "Returns a generated list of courses matching the CourseCatalog schema."
-               :responses {200 {:description "A collection of courses"
+               :description "Returns a generated list of course instances matching the CourseCatalog schema."
+               :responses {200 {:description "A collection of course instances"
                                 :body course/CourseCatalog}}
                :handler course-catalog-handler}}]]
 

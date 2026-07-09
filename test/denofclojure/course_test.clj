@@ -17,13 +17,50 @@
     (let [invalid-course {:id 42 :name "Bad" :content "wrong types"}]
       (is (not (malli/validate course/Course invalid-course))))))
 
+(deftest test-course-instance-schema
+  (testing "CourseInstance schema is a valid malli schema"
+    (is (malli/schema? (malli/schema course/CourseInstance))))
+  (testing "valid course instance data passes validation"
+    (let [valid-instance {:id "abc123"
+                          :name "Intro to Clojure"
+                          :content "Basics of FP"
+                          :start-date #inst "2026-01-15T00:00:00.000-00:00"
+                          :end-date #inst "2026-05-15T00:00:00.000-00:00"
+                          :current true}]
+      (is (malli/validate course/CourseInstance valid-instance))))
+  (testing "course without instance fields fails CourseInstance validation"
+    (let [plain-course {:id "abc123" :name "Intro to Clojure" :content "Basics of FP"}]
+      (is (not (malli/validate course/CourseInstance plain-course)))))
+  (testing "invalid course instance data fails validation"
+    (let [invalid-instance {:id 42
+                            :name "Bad"
+                            :content "wrong types"
+                            :start-date "not-a-date"
+                            :end-date "also-not"
+                            :current "yes"}]
+      (is (not (malli/validate course/CourseInstance invalid-instance))))))
+
 (deftest test-course-catalog-schema
   (testing "CourseCatalog schema is a valid malli schema"
     (is (malli/schema? (malli/schema course/CourseCatalog))))
-  (testing "CourseCatalog is a vector of Course"
+  (testing "CourseCatalog is a vector of CourseInstance"
+    (let [catalog [{:id "c1"
+                    :name "Course 1"
+                    :content "content1"
+                    :start-date #inst "2026-01-01T00:00:00.000-00:00"
+                    :end-date #inst "2026-06-01T00:00:00.000-00:00"
+                    :current true}
+                   {:id "c2"
+                    :name "Course 2"
+                    :content "content2"
+                    :start-date #inst "2025-09-01T00:00:00.000-00:00"
+                    :end-date #inst "2025-12-15T00:00:00.000-00:00"
+                    :current false}]]
+      (is (malli/validate course/CourseCatalog catalog))))
+  (testing "vector of plain Course values is not a valid CourseCatalog"
     (let [catalog [{:id "c1" :name "Course 1" :content "content1"}
                    {:id "c2" :name "Course 2" :content "content2"}]]
-      (is (malli/validate course/CourseCatalog catalog))))
+      (is (not (malli/validate course/CourseCatalog catalog)))))
   (testing "empty catalog is valid"
     (is (malli/validate course/CourseCatalog []))))
 
@@ -32,13 +69,17 @@
     (let [catalog (course/get-course-catalog)]
       (is (malli/validate course/CourseCatalog catalog))
       (is (vector? catalog))
-      (is (every? #(malli/validate course/Course %) catalog))))
-  (testing "generated courses have required string fields"
+      (is (every? #(malli/validate course/CourseInstance %) catalog))))
+  (testing "generated course instances have required fields"
     (let [catalog (course/get-course-catalog)
           first-course (first catalog)]
-      (is (string? (:id first-course)))
-      (is (string? (:name first-course)))
-      (is (string? (:content first-course))))))
+      (when first-course
+        (is (string? (:id first-course)))
+        (is (string? (:name first-course)))
+        (is (string? (:content first-course)))
+        (is (inst? (:start-date first-course)))
+        (is (inst? (:end-date first-course)))
+        (is (boolean? (:current first-course)))))))
 
 ;; --- Property-based tests (via test.check) ---
 
@@ -53,8 +94,18 @@
          (string? (:content course))
          (malli/validate course/Course course))))
 
+(defspec generated-course-instances-always-have-required-fields 100
+  (prop/for-all [instance (malli-gen/generator course/CourseInstance)]
+    (and (string? (:id instance))
+         (string? (:name instance))
+         (string? (:content instance))
+         (inst? (:start-date instance))
+         (inst? (:end-date instance))
+         (boolean? (:current instance))
+         (malli/validate course/CourseInstance instance))))
+
 (defspec course-catalogs-generated-from-schema-are-always-valid 50
   (prop/for-all [catalog (malli-gen/generator course/CourseCatalog)]
     (and (vector? catalog)
-         (every? #(malli/validate course/Course %) catalog)
+         (every? #(malli/validate course/CourseInstance %) catalog)
          (malli/validate course/CourseCatalog catalog))))

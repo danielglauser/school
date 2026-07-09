@@ -1,5 +1,6 @@
 (ns denofclojure.api-test
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.instant :as instant]
+            [clojure.test :refer [deftest is testing]]
             [clojure.test.check.clojure-test :refer [defspec]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
@@ -7,6 +8,15 @@
             [denofclojure.course :as course]
             [malli.core :as malli]
             [clojure.data.json :as json]))
+
+(defn- parse-json-catalog
+  "Parse JSON catalog body and restore date fields to instants for schema validation."
+  [body]
+  (mapv (fn [instance]
+          (-> instance
+              (update :start-date instant/read-instant-date)
+              (update :end-date instant/read-instant-date)))
+        (json/read-str (slurp body) :key-fn keyword)))
 
 (deftest test-course-catalog-handler
   (testing "course-catalog-handler returns 200 with (pre-encoded) catalog data"
@@ -23,7 +33,7 @@
           resp (api/app req)]
       (is (= 200 (:status resp)))
       (is (some? (re-find #"^application/json" (get-in resp [:headers "Content-Type"] ""))))
-      (let [catalog (json/read-str (slurp (:body resp)) :key-fn keyword)]
+      (let [catalog (parse-json-catalog (:body resp))]
         (is (malli/validate course/CourseCatalog catalog)))))
   (testing "unknown routes return 404 via default handler"
     (let [resp (api/app {:request-method :get :uri "/does-not-exist"})]
@@ -67,7 +77,7 @@
   (prop/for-all [_ gen/any]
     (let [resp (api/app {:request-method :get :uri "/courses" :headers {"accept" "application/json"}})]
       (and (= 200 (:status resp))
-           (let [catalog (json/read-str (slurp (:body resp)) :key-fn keyword)]
+           (let [catalog (parse-json-catalog (:body resp))]
              (malli/validate course/CourseCatalog catalog))))))
 
 (defspec unknown-routes-always-404 20
