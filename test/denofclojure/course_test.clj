@@ -26,8 +26,21 @@
                           :content "Basics of FP"
                           :start-date #inst "2026-01-15T00:00:00.000-00:00"
                           :end-date #inst "2026-05-15T00:00:00.000-00:00"
-                          :current true}]
+                          :current true
+                          :students []}]
       (is (malli/validate course/CourseInstance valid-instance))))
+  (testing "course instance can include enrolled students"
+    (let [instance {:id "abc123"
+                    :name "Intro to Clojure"
+                    :content "Basics of FP"
+                    :start-date #inst "2026-01-15T00:00:00.000-00:00"
+                    :end-date #inst "2026-05-15T00:00:00.000-00:00"
+                    :current true
+                    :students [{:id "s1"
+                                :name "Ada"
+                                :age 30
+                                :registered-courses []}]}]
+      (is (malli/validate course/CourseInstance instance))))
   (testing "course without instance fields fails CourseInstance validation"
     (let [plain-course {:id "abc123" :name "Intro to Clojure" :content "Basics of FP"}]
       (is (not (malli/validate course/CourseInstance plain-course)))))
@@ -37,7 +50,8 @@
                             :content "wrong types"
                             :start-date "not-a-date"
                             :end-date "also-not"
-                            :current "yes"}]
+                            :current "yes"
+                            :students "nope"}]
       (is (not (malli/validate course/CourseInstance invalid-instance))))))
 
 (deftest test-course-catalog-schema
@@ -49,13 +63,15 @@
                     :content "content1"
                     :start-date #inst "2026-01-01T00:00:00.000-00:00"
                     :end-date #inst "2026-06-01T00:00:00.000-00:00"
-                    :current true}
+                    :current true
+                    :students []}
                    {:id "c2"
                     :name "Course 2"
                     :content "content2"
                     :start-date #inst "2025-09-01T00:00:00.000-00:00"
                     :end-date #inst "2025-12-15T00:00:00.000-00:00"
-                    :current false}]]
+                    :current false
+                    :students []}]]
       (is (malli/validate course/CourseCatalog catalog))))
   (testing "vector of plain Course values is not a valid CourseCatalog"
     (let [catalog [{:id "c1" :name "Course 1" :content "content1"}
@@ -79,7 +95,8 @@
         (is (string? (:content first-course)))
         (is (inst? (:start-date first-course)))
         (is (inst? (:end-date first-course)))
-        (is (boolean? (:current first-course)))))))
+        (is (boolean? (:current first-course)))
+        (is (vector? (:students first-course)))))))
 
 ;; --- Property-based tests (via test.check) ---
 
@@ -102,6 +119,7 @@
          (inst? (:start-date instance))
          (inst? (:end-date instance))
          (boolean? (:current instance))
+         (vector? (:students instance))
          (malli/validate course/CourseInstance instance))))
 
 (defspec course-catalogs-generated-from-schema-are-always-valid 50

@@ -1,27 +1,12 @@
 (ns denofclojure.course
-  (:require [malli.core :as malli]
-            [malli.generator :as malli-gen]
-            [malli.util :as mu]))
+  (:require [denofclojure.schema :as schema]
+            [malli.generator :as malli-gen]))
 
-(def Course
-  [:map
-   [:id :string]
-   [:name :string]
-   [:content :string]])
-
-(def CourseInstance
-  (mu/merge
-   #'Course
-   [:map
-    [:start-date inst?]
-    [:end-date inst?]
-    [:current :boolean]]))
-
-(def CourseCatalog
-  [:vector #'CourseInstance])
+(def Course schema/Course)
+(def CourseInstance schema/CourseInstance)
+(def CourseCatalog schema/CourseCatalog)
 
 (defn get-course-catalog
   "Callable entry point to the application."
   []
-  (let [courses (malli-gen/generate CourseCatalog)]
-    courses))
+  (malli-gen/generate CourseCatalog))

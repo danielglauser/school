@@ -9,13 +9,25 @@
             [malli.core :as malli]
             [clojure.data.json :as json]))
 
+(defn- parse-course-instance
+  "Restore date fields on a course instance and nested registered courses."
+  [instance]
+  (cond-> instance
+    (:start-date instance) (update :start-date instant/read-instant-date)
+    (:end-date instance) (update :end-date instant/read-instant-date)
+    (:students instance)
+    (update :students
+            (fn [students]
+              (mapv (fn [student]
+                      (cond-> student
+                        (:registered-courses student)
+                        (update :registered-courses #(mapv parse-course-instance %))))
+                    students)))))
+
 (defn- parse-json-catalog
   "Parse JSON catalog body and restore date fields to instants for schema validation."
   [body]
-  (mapv (fn [instance]
-          (-> instance
-              (update :start-date instant/read-instant-date)
-              (update :end-date instant/read-instant-date)))
+  (mapv parse-course-instance
         (json/read-str (slurp body) :key-fn keyword)))
 
 (deftest test-course-catalog-handler
