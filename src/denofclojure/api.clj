@@ -12,7 +12,8 @@
             [ring.adapter.jetty :as jetty]
             [muuntaja.core :as m]
             [malli.util :as mu]
-            [denofclojure.course :as course]))
+            [denofclojure.course :as course]
+            [denofclojure.schema :as schema]))
 
 (defn course-catalog-handler [_]
   {:status 200
@@ -39,7 +40,7 @@
          :get {:summary "Retrieve the course catalog"
                :description "Returns a generated list of course instances matching the CourseCatalog schema."
                :responses {200 {:description "A collection of course instances"
-                                :body course/CourseCatalog}}
+                                :body schema/CourseCatalog}}
                :handler course-catalog-handler}}]]
 
       {:exception pretty/exception
